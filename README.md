@@ -70,3 +70,13 @@ away. Nothing else needs installing on TrueNAS.
    the webhook is set up.
 
 Pin images to a version tag, with a digest where you can.
+
+## Updates
+
+Renovate keeps images, mise tools and Ansible collections up to date, using the
+same `home-operations` presets and shared label and auto-merge rules as
+`home-operations`. Patch, minor and digest bumps auto-merge, except that 0.x
+images only auto-merge patches. Doco-CD, FRR and Traefik minors, and every
+major, wait for review. Postgres and Redis majors are switched off because they
+need a data migration. Doco-CD updates only take effect after
+`mise run bootstrap`.

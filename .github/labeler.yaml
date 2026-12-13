@@ -1,0 +1,31 @@
+---
+area/ansible:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ansible/**/*
+area/bootstrap:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ansible/nereus/**/*
+          - docker/nereus/.doco-cd/**/*
+area/docker:
+  - changed-files:
+      - any-glob-to-any-file:
+          - docker/**/*
+area/docs:
+  - changed-files:
+      - any-glob-to-any-file:
+          - README.md
+          - docs/**/*
+area/github:
+  - changed-files:
+      - any-glob-to-any-file:
+          - .github/**/*
+area/mise:
+  - changed-files:
+      - any-glob-to-any-file:
+          - .mise.toml
+area/renovate:
+  - changed-files:
+      - any-glob-to-any-file:
+          - .renovaterc.json5
