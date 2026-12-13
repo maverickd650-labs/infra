@@ -1,6 +1,26 @@
 [tools]
-ansible = "latest"
-ansible-core = "latest"
+# The ansible registry entry already exposes ansible-core, so it isn't listed
+# separately. infisicalsdk goes into the same environment because the
+# infisical.vault collection runs on this machine and imports it.
+ansible = { version = "latest", with = ["infisicalsdk"] }
+infisical = "latest" # CLI for managing secrets in Infisical Cloud
+uv = "latest"        # mise needs uv for the `with` option above
+
+[env]
+# Ansible's machine identity in Infisical Cloud is read from INFISICAL_CLIENT_ID,
+# INFISICAL_CLIENT_SECRET and INFISICAL_PROJECT_ID. Put them in
+# .mise.local.toml (git-ignored, loaded automatically); see the .example file.
+INFISICAL_DOMAIN = "https://eu.infisical.com" # points the infisical CLI at the EU region
 
 [hooks]
-postinstall = "ansible-galaxy install -r {{config_root}}/ansible/requirements.yaml"
+postinstall = "ansible-galaxy collection install -r {{config_root}}/ansible/requirements.yaml"
+
+[tasks.bootstrap]
+description = "Bootstrap Doco-CD on nereus (pass --check for a dry run)"
+dir = "{{config_root}}/ansible/nereus"
+run = "ansible-playbook -i inventory.yaml playbook.yaml"
+
+[tasks."ssh-check"]
+description = "Check nereus sshd prefers post-quantum key exchange"
+dir = "{{config_root}}/ansible/nereus"
+run = "ansible-playbook -i inventory.yaml playbook.yaml --tags ssh"

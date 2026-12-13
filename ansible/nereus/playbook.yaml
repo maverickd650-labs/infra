@@ -43,6 +43,19 @@
     # Ansible's own machine identity. It reads the Doco-CD bootstrap secrets
     # from the /doco-cd folder in Infisical Cloud. Credentials come from the
     # environment so they never land in the repo (see README).
+    - name: infisical | Check credentials are set
+      ansible.builtin.assert:
+        that:
+          - infisical_client_id | length > 0
+          - infisical_client_secret | length > 0
+          - infisical_project_id | length > 0
+        fail_msg: Set INFISICAL_CLIENT_ID, INFISICAL_CLIENT_SECRET and INFISICAL_PROJECT_ID (see .mise.local.toml.example)
+        quiet: true
+      no_log: true
+      run_once: true
+      tags:
+        - doco-cd
+
     - name: infisical | Login
       # Runs on the controller: the SDK isn't on TrueNAS.
       delegate_to: localhost

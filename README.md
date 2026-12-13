@@ -42,23 +42,21 @@ self-hosted instance is for the cluster.
 
 Do the one-off setup in [docs/setup.md](docs/setup.md) first.
 
-```sh
-mise install                       # Ansible + collections
-export INFISICAL_CLIENT_ID=...     # Ansible's machine identity (Universal Auth)
-export INFISICAL_CLIENT_SECRET=...
-export INFISICAL_PROJECT_ID=...
+[mise](https://mise.jdx.dev) installs everything the Mac needs. That's
+Ansible (with `ansible-core` and the `infisicalsdk` package the Infisical
+collection imports), the Infisical CLI, uv, and the collections in
+`ansible/requirements.yaml`.
 
-cd ansible/nereus
-ansible-playbook -i inventory.yaml playbook.yaml --check   # dry run
-ansible-playbook -i inventory.yaml playbook.yaml
+```sh
+cp .mise.local.toml.example .mise.local.toml   # fill in Ansible's Infisical machine identity
+mise install                                    # tools + collections
+mise run bootstrap -- --check                   # dry run
+mise run bootstrap                              # deploy Doco-CD to nereus
 ```
 
-The `infisical.vault` collection needs the `infisicalsdk` Python package in the
-same environment as Ansible on your Mac. The Infisical tasks run locally, so
-TrueNAS doesn't need it.
-
-You can keep the three variables in a git-ignored `*.env.toml` instead of
-exporting them.
+`.mise.local.toml` is git-ignored. mise also points the Infisical CLI at
+`eu.infisical.com`, so `infisical login` and `infisical secrets` work straight
+away. Nothing else needs installing on TrueNAS.
 
 ## Adding a stack
 
