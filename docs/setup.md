@@ -49,13 +49,13 @@ reads `op://` references.
   Aliases), then Test and Save. Docker
   can't publish ports on an address the host doesn't have. FRR announces this
   /32 to the gateway.
-- **Infisical backups**: Storage → Datasets, create `backups/infisical` on your
-  pool (the repo assumes `/mnt/tank/backups/infisical`; change
-  `docker/nereus/03-infisical/.doco-cd.yaml` if your pool isn't `tank`). The
-  `backup` container writes a `pg_dump` there on start and every 24 hours,
-  keeping 14 days. Then Data Protection → Periodic Snapshot Tasks: snapshot
-  `backups` daily, and add a Cloud Sync or Replication task if you want a copy
-  off the NAS. The folder must exist first, or the backup container won't start.
+- **Infisical backups**: dumps go to `/mnt/Backups/Backups/infisical` (the
+  `Backups` dataset on the `Backups` pool). Create the `infisical` folder first,
+  or a child dataset of the same name, because the backup container won't start
+  without it. It writes a `pg_dump` there on start and every 24 hours, keeping
+  14 days. Make sure Data Protection → Periodic Snapshot Tasks covers the
+  `Backups` dataset, and add a Cloud Sync or Replication task if you want a copy
+  off the NAS.
 - **Doco-CD port**: 8880/tcp must be reachable from GitHub if you use the
   webhook. Otherwise polling every hour is enough.
 
@@ -150,12 +150,12 @@ deploys Traefik first.
 
 ## Restoring Infisical
 
-Dumps are in `/mnt/tank/backups/infisical` on nereus, one per day. A restore
+Dumps are in `/mnt/Backups/Backups/infisical` on nereus, one per day. A restore
 also needs the same `ENCRYPTION_KEY` and `AUTH_SECRET` from Infisical Cloud.
 
 ```sh
 docker stop infisical-backend
 docker exec -i infisical-db pg_restore --clean --if-exists \
-  -U infisical -d infisical < /mnt/tank/backups/infisical/infisical-YYYYMMDD-HHMMSS.dump
+  -U infisical -d infisical < /mnt/Backups/Backups/infisical/infisical-YYYYMMDD-HHMMSS.dump
 docker start infisical-backend
 ```

@@ -7,4 +7,4 @@ depends_on:
 environment:
   # Dataset for the nightly pg_dump files. Create it before deploying
   # (docs/setup.md, TrueNAS section).
-  INFISICAL_BACKUP_DIR: /mnt/tank/backups/infisical
+  INFISICAL_BACKUP_DIR: /mnt/Backups/Backups/infisical
