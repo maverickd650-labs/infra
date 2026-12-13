@@ -50,9 +50,11 @@ reads `op://` references.
   can't publish ports on an address the host doesn't have. FRR announces this
   /32 to the gateway.
 - **Infisical backups**: dumps go to `/mnt/Backups/Backups/infisical` (the
-  `Backups` dataset on the `Backups` pool). Create the `infisical` folder first,
-  or a child dataset of the same name, because the backup container won't start
-  without it. It writes a `pg_dump` there on start and every 24 hours, keeping
+  `Backups` dataset on the `Backups` pool). Create it first as a child dataset
+  (Generic preset) or folder, owned by `truenas_admin:truenas_admin` with mode
+  `700`, because the backup container runs as `truenas_admin` (uid 950) and
+  won't start without it. If `id truenas_admin` shows a different uid, change
+  `user:` in `03-infisical/docker-compose.yaml`. It writes a `pg_dump` there on start and every 24 hours, keeping
   14 days. Make sure Data Protection → Periodic Snapshot Tasks covers the
   `Backups` dataset, and add a Cloud Sync or Replication task if you want a copy
   off the NAS.
