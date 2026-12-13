@@ -44,8 +44,9 @@ reads `op://` references.
 - **Web UI ports**: Traefik needs 80 and 443. Either move the UI under
   System → General Settings → GUI (for example to 81 and 444), or bind the UI to
   the NAS's own address only, so 192.168.30.5 is free.
-- **Traefik address**: add `192.168.30.5/32` as an alias on the NAS's LAN
-  interface (Network → Interfaces → edit → Aliases), then Test and Save. Docker
+- **Traefik VIP**: nereus itself is 192.168.50.118 on `br0`. Add
+  `192.168.30.5/32` as an alias on `br0` (Network → Interfaces → br0 → edit →
+  Aliases), then Test and Save. Docker
   can't publish ports on an address the host doesn't have. FRR announces this
   /32 to the gateway, so it can sit outside any VLAN's subnet.
 - **Doco-CD port**: 8880/tcp must be reachable from GitHub if you use the
@@ -73,10 +74,9 @@ router bgp 64513
  exit-address-family
 ```
 
-> 192.168.1.1 and 192.168.50.118 are in different subnets. eBGP only allows one
-> hop by default, so either peer with the gateway's own address on the
-> 192.168.50.x network, or add `ebgp-multihop 2` on **both** sides (that
-> includes `docker/nereus/00-frr/config/frr.conf`).
+> 192.168.1.1 and 192.168.50.118 are in different subnets, so both sides set
+> `ebgp-multihop 2` (nereus already does in `00-frr/config/frr.conf`). Without
+> it on the gateway the session stays in Active/Connect.
 
 If you use zone-based firewall rules, allow TCP 179 between the gateway and
 nereus.
