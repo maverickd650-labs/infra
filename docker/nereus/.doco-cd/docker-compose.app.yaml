@@ -1,13 +1,16 @@
 ---
-# This file is not managed by doco-cd because it can't manage itself
-
+# Doco-CD itself. This file is not managed by doco-cd because it can't manage
+# itself: ansible/nereus/playbook.yaml copies it to
+# /home/truenas_admin/.config/doco-cd/docker-compose.yaml along with the secret
+# files and a .env holding INFISICAL_PROJECT_ID and DOCO_INFISICAL_CLIENT_ID.
+name: doco-cd
 secrets:
-  1pw_token:
-    file: /home/truenas_admin/.config/doco-cd/1pw_token
   api_keys:
-    file: /home/truenas_admin/.config/doco-cd/api_keys
+    file: ./api_keys
+  inf_client_secret:
+    file: ./inf_client_secret
   webhook_secret:
-    file: /home/truenas_admin/.config/doco-cd/webhook_secret
+    file: ./webhook_secret
 services:
   app:
     container_name: doco-cd
@@ -15,6 +18,8 @@ services:
       API_KEYS_FILE: /run/secrets/api_keys
       DEPLOY_CONFIG_BASE_DIR: ./docker/nereus/
       HTTP_PORT: 8880
+      INFISICAL_PROJECT_ID: ${INFISICAL_PROJECT_ID:?set in .env}
+      INTERPOLATE_EXTERNAL_SECRETS: "true"
       LOG_LEVEL: info
       POLL_CONFIG: |-
         - url: https://github.com/maverickd650/infra.git
@@ -22,6 +27,7 @@ services:
           interval: 3600
       SECRET_PROVIDER: infisical
       SECRET_PROVIDER_SITE_URL: https://eu.infisical.com
+      SECRET_PROVIDER_CLIENT_ID: ${DOCO_INFISICAL_CLIENT_ID:?set in .env}
       SECRET_PROVIDER_CLIENT_SECRET_FILE: /run/secrets/inf_client_secret
       TZ: Europe/London
       WEBHOOK_SECRET_FILE: /run/secrets/webhook_secret
@@ -39,11 +45,11 @@ services:
       - 8880:8880
     restart: unless-stopped
     secrets:
-      - 1pw_token
       - api_keys
+      - inf_client_secret
       - webhook_secret
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - data:/data
 volumes:
-  data: { }
+  data: {}

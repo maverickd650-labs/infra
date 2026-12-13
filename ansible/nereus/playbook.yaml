@@ -6,6 +6,10 @@
   vars:
     ansible_user: truenas_admin
     ansible_python_interpreter: auto_silent
+    infisical_url: https://eu.infisical.com
+    infisical_client_id: "{{ lookup('ansible.builtin.env', 'INFISICAL_CLIENT_ID') }}"
+    infisical_client_secret: "{{ lookup('ansible.builtin.env', 'INFISICAL_CLIENT_SECRET') }}"
+    infisical_project_id: "{{ lookup('ansible.builtin.env', 'INFISICAL_PROJECT_ID') }}"
     # Hybrid post-quantum key exchange algorithms.
     ssh_pq_kex_algorithms:
       - mlkem768x25519-sha256
@@ -36,33 +40,46 @@
               - sshd_kex_algorithms | first in ssh_pq_kex_algorithms
             fail_msg: "sshd does not prefer post-quantum key exchange: {{ sshd_kex_algorithms | join(',') }}"
 
-    - name: Login to Infisical
+    # Ansible's own machine identity. It reads the Doco-CD bootstrap secrets
+    # from the /doco-cd folder in Infisical Cloud. Credentials come from the
+    # environment so they never land in the repo (see README).
+    - name: infisical | Login
+      # Runs on the controller: the SDK isn't on TrueNAS.
+      delegate_to: localhost
+      become: false
+      tags:
+        - doco-cd
       infisical.vault.login:
-        url: "https://eu.infisical.com"
+        url: "{{ infisical_url }}"
         auth_method: universal_auth
-        universal_auth_client_id: "{{ client_id }}"
-        universal_auth_client_secret: "{{ client_secret }}"
+        universal_auth_client_id: "{{ infisical_client_id }}"
+        universal_auth_client_secret: "{{ infisical_client_secret }}"
       register: infisical_login
+      check_mode: false
+      no_log: true
 
-    - name: Read secrets using cached login
+    - name: infisical | Read Doco-CD secrets
+      # Runs on the controller: the SDK isn't on TrueNAS.
+      delegate_to: localhost
+      become: false
+      tags:
+        - doco-cd
       infisical.vault.read_secrets:
         login_data: "{{ infisical_login.login_data }}"
-        project_id: "{{ project_id }}"
-        env_slug: "prod"
-        path: "/"
+        project_id: "{{ infisical_project_id }}"
+        env_slug: prod
+        path: /doco-cd
         as_dict: true
-      register: secrets
-
-    - name: Set secret facts
-      ansible.builtin.set_fact:
-        doco_inf_client_secret: "{{ secrets_raw.results[0].stdout }}"
-        doco_api_key: "{{ secrets_raw.results[1].stdout }}"
-        doco_webhook_secret: "{{ secrets_raw.results[2].stdout }}"
+      register: dococd_secrets
+      check_mode: false
       no_log: true
 
     - name: doco-cd
+      tags:
+        - doco-cd
       vars:
         dococd_config_dir: /home/truenas_admin/.config/doco-cd
+        dococd: "{{ dococd_secrets.secrets }}"
       block:
         - name: doco-cd | Create directory
           ansible.builtin.file:
@@ -79,7 +96,16 @@
             owner: truenas_admin
             group: truenas_admin
             mode: "0644"
-          register: compose_file
+
+        - name: doco-cd | Write .env
+          ansible.builtin.copy:
+            dest: "{{ dococd_config_dir }}/.env"
+            content: |
+              INFISICAL_PROJECT_ID={{ infisical_project_id }}
+              DOCO_INFISICAL_CLIENT_ID={{ dococd.INFISICAL_CLIENT_ID }}
+            owner: truenas_admin
+            group: truenas_admin
+            mode: "0600"
 
         - name: doco-cd | Create secrets
           ansible.builtin.copy:
@@ -91,14 +117,14 @@
             mode: "0600"
           no_log: true
           loop:
-            - name: inf_secret
-              content: "{{ doco_inf_client_secret }}"
+            - name: inf_client_secret
+              content: "{{ dococd.INFISICAL_CLIENT_SECRET }}"
             - name: api_keys
               content: |
-                - key: {{ doco_api_key }}
+                - key: {{ dococd.API_KEY }}
                   role: full
             - name: webhook_secret
-              content: "{{ doco_webhook_secret }}"
+              content: "{{ dococd.WEBHOOK_SECRET }}"
 
         - name: doco-cd | Run docker-compose
           community.docker.docker_compose_v2:

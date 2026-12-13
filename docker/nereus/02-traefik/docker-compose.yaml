@@ -38,13 +38,14 @@ services:
         target: /etc/traefik/dynamic/pq-tls13.yaml
     container_name: traefik
     environment:
-      - CF_DNS_API_TOKEN=${CF_DNS_API_TOKEN}
+      - CF_DNS_API_TOKEN=${CF_DNS_API_TOKEN:?from Infisical /traefik/CF_DNS_API_TOKEN}
     image: ghcr.io/traefik/traefik:v3.8.2@sha256:72627d0bb6cf903d5bf83bc5c7ed623172b1d1abc3dd750cc00fb8f6890fe531
     labels:
       dexd.enabled: 'true'
       traefik.enable: 'true'
     networks:
       - apps
+    # 192.168.30.5 must exist on the host and is announced to UniFi by 00-frr.
     ports:
       - 192.168.30.5:80:80
       - 192.168.30.5:443:443

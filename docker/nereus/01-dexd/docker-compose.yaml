@@ -1,12 +1,15 @@
 ---
+# Creates UniFi local DNS records for containers labelled dexd.enabled=true,
+# using the Host() rule from their Traefik router labels.
 name: dexd
 services:
   dexd:
     container_name: dexd
     environment:
-      DEFAULT_TARGET: 10.1.6.21
-      UNIFI_API_KEY: ${DEXD_UNIFI_API_KEY}
-      UNIFI_HOST: https://10.1.1.1
+      # Traefik's BGP-announced address (see 00-frr and 02-traefik).
+      DEFAULT_TARGET: 192.168.30.5
+      UNIFI_API_KEY: ${DEXD_UNIFI_API_KEY:?from Infisical /dexd/UNIFI_API_KEY}
+      UNIFI_HOST: https://192.168.1.1
     image: ghcr.io/ishioni/dexd:0.4.5
     restart: unless-stopped
     volumes:

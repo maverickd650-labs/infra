@@ -2,7 +2,14 @@
 .DS_Store
 Thumbs.db
 
-# Other files
-*.iso
+# Editors
+.idea/
+.vscode/
+
+# Secrets and local env
+.env
 *.env.toml
 .claude/settings.local.json
+
+# Other files
+*.iso
