@@ -104,9 +104,6 @@ services:
     networks:
       - infisical
     restart: unless-stopped
-    # truenas_admin (check with `id truenas_admin` on nereus), so dumps are
-    # owned by the admin user rather than root.
-    user: "950:950"
     volumes:
       # A dataset on a pool, not the ix-apps dataset, so TrueNAS snapshots and
       # replication cover it. create_host_path is off so a wrong path fails

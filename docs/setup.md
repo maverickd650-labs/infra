@@ -39,8 +39,10 @@ reads `op://` references.
 - **Apps**: Apps → Configure → Choose Pool, so the Docker daemon runs.
 - **SSH**: System → Services → SSH on. Credentials → Users → `truenas_admin`:
   add your Mac's public key, and allow sudo without a password (Ansible uses
-  `become`). The playbook checks that sshd prefers post-quantum key exchange
-  (`mlkem768x25519-sha256` or `sntrup761x25519-sha512`).
+  `become`). The playbook writes Doco-CD's files to
+  `~truenas_admin/.config/doco-cd`, so the user needs a home directory. It also
+  checks that sshd prefers post-quantum key exchange (`mlkem768x25519-sha256`
+  or `sntrup761x25519-sha512`).
 - **Web UI ports**: Traefik needs 80 and 443. Either move the UI under
   System → General Settings → GUI (for example to 81 and 444), or bind the UI to
   the NAS's own address only, so 192.168.30.5 is free.
@@ -51,10 +53,10 @@ reads `op://` references.
   /32 to the gateway.
 - **Infisical backups**: dumps go to `/mnt/Backups/Backups/infisical` (the
   `Backups` dataset on the `Backups` pool). Create it first as a child dataset
-  (Generic preset) or folder, owned by `truenas_admin:truenas_admin` with mode
-  `700`, because the backup container runs as `truenas_admin` (uid 950) and
-  won't start without it. If `id truenas_admin` shows a different uid, change
-  `user:` in `03-infisical/docker-compose.yaml`. It writes a `pg_dump` there on start and every 24 hours, keeping
+  (Generic preset) owned by `truenas_admin:truenas_admin` with mode `700`,
+  because the backup container won't start without it. The container runs as
+  root, so it can always write there; `truenas_admin` can read the dumps.
+  It writes a `pg_dump` there on start and every 24 hours, keeping
   14 days. Make sure Data Protection → Periodic Snapshot Tasks covers the
   `Backups` dataset, and add a Cloud Sync or Replication task if you want a copy
   off the NAS.
