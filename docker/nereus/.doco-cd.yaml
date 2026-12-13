@@ -1,0 +1,17 @@
+---
+working_dir: ./docker/nereus
+auto_discovery:
+  enabled: true
+  depth: 1
+  delete: true
+external_secrets:
+  CF_DNS_API_TOKEN: op://Docker/OVHcloud - Traefik/application_key
+  DEXD_UNIFI_API_KEY: op://Docker/UniFi - dexd/password
+  ZOT_HTPASSWD: op://Docker/Zot/htpasswd
+  ZOT_OIDC_CLIENT_ID: op://Infrastructure - Automation/Kanidm - Zot/client_id
+  ZOT_OIDC_CLIENT_SECRET: op://Infrastructure - Automation/Kanidm - Zot/client_secret
+  ZOT_SESSION_KEYS: op://Docker/Zot/session_keys
+force_recreate: false
+reconciliation:
+  enabled: true
+  interval: 3600

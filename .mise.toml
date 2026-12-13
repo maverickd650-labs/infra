@@ -1,0 +1,6 @@
+[tools]
+ansible = "latest"
+ansible-core = "latest"
+
+[hooks]
+postinstall = "ansible-galaxy install -r {{config_root}}/ansible/requirements.yaml"

@@ -1,0 +1,119 @@
+---
+- name: Bootstrap TrueNAS
+  hosts: all
+  become: true
+  gather_facts: false
+  vars:
+    ansible_user: truenas_admin
+    ansible_python_interpreter: auto_silent
+    # Hybrid post-quantum key exchange algorithms.
+    ssh_pq_kex_algorithms:
+      - mlkem768x25519-sha256
+      - sntrup761x25519-sha512
+      - sntrup761x25519-sha512@openssh.com
+
+  tasks:
+    - name: Check host connectivity
+      ansible.builtin.ping:
+
+    # TrueNAS middleware owns /etc/ssh, so only check its defaults here.
+    - name: ssh
+      tags:
+        - ssh
+      block:
+        - name: ssh | Read effective sshd configuration
+          ansible.builtin.command: /usr/sbin/sshd -T
+          register: sshd_effective_config
+          check_mode: false
+          changed_when: false
+
+        - name: ssh | Require post-quantum key exchange first
+          vars:
+            sshd_kex_algorithms: >-
+              {{ (sshd_effective_config.stdout_lines | select('match', '^kexalgorithms ', ignorecase=true) | first).split(' ')[1].split(',') }}
+          ansible.builtin.assert:
+            that:
+              - sshd_kex_algorithms | first in ssh_pq_kex_algorithms
+            fail_msg: "sshd does not prefer post-quantum key exchange: {{ sshd_kex_algorithms | join(',') }}"
+
+    - name: Login to Infisical
+      infisical.vault.login:
+        url: "https://eu.infisical.com"
+        auth_method: universal_auth
+        universal_auth_client_id: "{{ client_id }}"
+        universal_auth_client_secret: "{{ client_secret }}"
+      register: infisical_login
+
+    - name: Read secrets using cached login
+      infisical.vault.read_secrets:
+        login_data: "{{ infisical_login.login_data }}"
+        project_id: "{{ project_id }}"
+        env_slug: "prod"
+        path: "/"
+        as_dict: true
+      register: secrets
+
+    - name: Set secret facts
+      ansible.builtin.set_fact:
+        doco_inf_client_secret: "{{ secrets_raw.results[0].stdout }}"
+        doco_api_key: "{{ secrets_raw.results[1].stdout }}"
+        doco_webhook_secret: "{{ secrets_raw.results[2].stdout }}"
+      no_log: true
+
+    - name: doco-cd
+      vars:
+        dococd_config_dir: /home/truenas_admin/.config/doco-cd
+      block:
+        - name: doco-cd | Create directory
+          ansible.builtin.file:
+            path: "{{ dococd_config_dir }}"
+            state: directory
+            owner: truenas_admin
+            group: truenas_admin
+            mode: "0700"
+
+        - name: doco-cd | Copy docker-compose app file
+          ansible.builtin.copy:
+            src: ../../docker/nereus/.doco-cd/docker-compose.app.yaml
+            dest: "{{ dococd_config_dir }}/docker-compose.yaml"
+            owner: truenas_admin
+            group: truenas_admin
+            mode: "0644"
+          register: compose_file
+
+        - name: doco-cd | Create secrets
+          ansible.builtin.copy:
+            dest: "{{ dococd_config_dir }}/{{ item.name }}"
+            content: |
+              {{ item.content }}
+            owner: truenas_admin
+            group: truenas_admin
+            mode: "0600"
+          no_log: true
+          loop:
+            - name: inf_secret
+              content: "{{ doco_inf_client_secret }}"
+            - name: api_keys
+              content: |
+                - key: {{ doco_api_key }}
+                  role: full
+            - name: webhook_secret
+              content: "{{ doco_webhook_secret }}"
+
+        - name: doco-cd | Run docker-compose
+          community.docker.docker_compose_v2:
+            project_src: "{{ dococd_config_dir }}"
+            files:
+              - docker-compose.yaml
+            pull: always
+            state: present
+          when: not ansible_check_mode
+
+        - name: doco-cd | Wait for healthy
+          community.docker.docker_container_info:
+            name: doco-cd
+          register: dococd_info
+          until: dococd_info.container.State.Health.Status == "healthy"
+          retries: 30
+          delay: 10
+          when: not ansible_check_mode
