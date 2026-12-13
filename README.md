@@ -35,7 +35,7 @@ self-hosted instance is for the cluster.
 | `docker/nereus/00-frr` | FRR: announces Traefik's address 192.168.30.5/32 to the UniFi gateway over BGP |
 | `docker/nereus/01-dexd` | dexd: creates UniFi local DNS records for Traefik-routed containers |
 | `docker/nereus/02-traefik` | Traefik: TLS for `*.maverickd650.dev` via Cloudflare DNS-01, post-quantum TLS 1.3 |
-| `docker/nereus/03-infisical` | Self-hosted Infisical for the cluster, behind Traefik |
+| `docker/nereus/03-infisical` | Self-hosted Infisical for the cluster, behind Traefik, with nightly `pg_dump` backups to a pool dataset |
 | `docs/setup.md` | Everything to set up outside this repo: Infisical, TrueNAS, UniFi, Cloudflare, GitHub |
 
 ## Bootstrap
