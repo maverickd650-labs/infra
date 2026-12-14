@@ -1,0 +1,5 @@
+# Copy to .mise.local.toml (git-ignored) and fill in.
+[env]
+INFISICAL_CLIENT_ID = ""
+INFISICAL_CLIENT_SECRET = ""
+INFISICAL_PROJECT_ID = ""

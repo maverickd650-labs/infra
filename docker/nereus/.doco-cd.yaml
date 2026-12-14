@@ -1,0 +1,24 @@
+---
+# Base deploy config for every stack under docker/nereus/.
+# Auto-discovery turns each sub-directory with a compose file into its own stack,
+# and each stack inherits these settings (including external_secrets).
+working_dir: ./docker/nereus
+auto_discovery:
+  enabled: true
+  depth: 1
+  delete: true
+# Secrets come from Infisical Cloud (eu.infisical.com), never from the
+# self-hosted Infisical stack, so Doco-CD can always start on its own.
+# Locator format: <projectId>:<env>:/<folder>/<KEY>
+# INFISICAL_PROJECT_ID is set on the doco-cd container and expanded because
+# INTERPOLATE_EXTERNAL_SECRETS=true.
+external_secrets:
+  CF_DNS_API_TOKEN: ${INFISICAL_PROJECT_ID}:prod:/traefik/CF_DNS_API_TOKEN
+  DEXD_UNIFI_API_KEY: ${INFISICAL_PROJECT_ID}:prod:/dexd/UNIFI_API_KEY
+  INFISICAL_ENCRYPTION_KEY: ${INFISICAL_PROJECT_ID}:prod:/infisical/ENCRYPTION_KEY
+  INFISICAL_AUTH_SECRET: ${INFISICAL_PROJECT_ID}:prod:/infisical/AUTH_SECRET
+  INFISICAL_POSTGRES_PASSWORD: ${INFISICAL_PROJECT_ID}:prod:/infisical/POSTGRES_PASSWORD
+force_recreate: false
+reconciliation:
+  enabled: true
+  interval: 3600

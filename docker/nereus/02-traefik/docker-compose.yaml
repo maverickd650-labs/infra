@@ -1,0 +1,57 @@
+---
+configs:
+  pq-tls13:
+    content: |
+      tls:
+        options:
+          pq-tls13:
+            minVersion: VersionTLS13
+            curvePreferences:
+              - X25519MLKEM768
+              - X25519
+              - CurveP256
+networks:
+  apps:
+    name: apps
+    external: false
+services:
+  traefik:
+    command:
+      - --certificatesresolvers.cf.acme.caserver=https://acme-v02.api.letsencrypt.org/directory
+      - --certificatesresolvers.cf.acme.dnsChallenge.provider=cloudflare
+      - --certificatesresolvers.cf.acme.keyType=EC384
+      - --certificatesresolvers.cf.acme.storage=/certs/acme.json
+      - --entryPoints.web.address=:80
+      - --entryPoints.web.http.redirections.entryPoint.scheme=https
+      - --entryPoints.web.http.redirections.entryPoint.to=websecure
+      - --entryPoints.websecure.address=:443
+      - --entrypoints.websecure.http.tls=true
+      - --entrypoints.websecure.http.tls.certResolver=cf
+      - --entrypoints.websecure.http.tls.domains[0].main=*.maverickd650.dev
+      - --entrypoints.websecure.http.tls.options=pq-tls13@file
+      - --entrypoints.websecure.transport.respondingTimeouts.readTimeout=30m
+      - --providers.docker=true
+      - --providers.docker.exposedByDefault=false
+      - --providers.file.directory=/etc/traefik/dynamic
+    configs:
+      - source: pq-tls13
+        target: /etc/traefik/dynamic/pq-tls13.yaml
+    container_name: traefik
+    environment:
+      - CF_DNS_API_TOKEN=${CF_DNS_API_TOKEN:?from Infisical /traefik/CF_DNS_API_TOKEN}
+    image: ghcr.io/traefik/traefik:v3.8.2@sha256:72627d0bb6cf903d5bf83bc5c7ed623172b1d1abc3dd750cc00fb8f6890fe531
+    labels:
+      dexd.enabled: 'true'
+      traefik.enable: 'true'
+    networks:
+      - apps
+    # 192.168.30.5 must exist on the host and is announced to UniFi by 00-frr.
+    ports:
+      - 192.168.30.5:80:80
+      - 192.168.30.5:443:443
+    restart: unless-stopped
+    volumes:
+      - acme:/certs
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+volumes:
+  acme:

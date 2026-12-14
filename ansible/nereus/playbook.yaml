@@ -1,0 +1,158 @@
+---
+- name: Bootstrap TrueNAS
+  hosts: all
+  become: true
+  gather_facts: false
+  vars:
+    ansible_user: truenas_admin
+    ansible_python_interpreter: auto_silent
+    infisical_url: https://eu.infisical.com
+    infisical_client_id: "{{ lookup('ansible.builtin.env', 'INFISICAL_CLIENT_ID') }}"
+    infisical_client_secret: "{{ lookup('ansible.builtin.env', 'INFISICAL_CLIENT_SECRET') }}"
+    infisical_project_id: "{{ lookup('ansible.builtin.env', 'INFISICAL_PROJECT_ID') }}"
+    # Hybrid post-quantum key exchange algorithms.
+    ssh_pq_kex_algorithms:
+      - mlkem768x25519-sha256
+      - sntrup761x25519-sha512
+      - sntrup761x25519-sha512@openssh.com
+
+  tasks:
+    - name: Check host connectivity
+      ansible.builtin.ping:
+
+    # TrueNAS middleware owns /etc/ssh, so only check its defaults here.
+    - name: ssh
+      tags:
+        - ssh
+      block:
+        - name: ssh | Read effective sshd configuration
+          ansible.builtin.command: /usr/sbin/sshd -T
+          register: sshd_effective_config
+          check_mode: false
+          changed_when: false
+
+        - name: ssh | Require post-quantum key exchange first
+          vars:
+            sshd_kex_algorithms: >-
+              {{ (sshd_effective_config.stdout_lines | select('match', '^kexalgorithms ', ignorecase=true) | first).split(' ')[1].split(',') }}
+          ansible.builtin.assert:
+            that:
+              - sshd_kex_algorithms | first in ssh_pq_kex_algorithms
+            fail_msg: "sshd does not prefer post-quantum key exchange: {{ sshd_kex_algorithms | join(',') }}"
+
+    # Ansible's own machine identity. It reads the Doco-CD bootstrap secrets
+    # from the /doco-cd folder in Infisical Cloud. Credentials come from the
+    # environment so they never land in the repo (see README).
+    - name: infisical | Check credentials are set
+      ansible.builtin.assert:
+        that:
+          - infisical_client_id | length > 0
+          - infisical_client_secret | length > 0
+          - infisical_project_id | length > 0
+        fail_msg: Set INFISICAL_CLIENT_ID, INFISICAL_CLIENT_SECRET and INFISICAL_PROJECT_ID (see .mise.local.toml.example)
+        quiet: true
+      no_log: true
+      run_once: true
+      tags:
+        - doco-cd
+
+    - name: infisical | Login
+      # Runs on the controller: the SDK isn't on TrueNAS.
+      delegate_to: localhost
+      become: false
+      tags:
+        - doco-cd
+      infisical.vault.login:
+        url: "{{ infisical_url }}"
+        auth_method: universal_auth
+        universal_auth_client_id: "{{ infisical_client_id }}"
+        universal_auth_client_secret: "{{ infisical_client_secret }}"
+      register: infisical_login
+      check_mode: false
+      no_log: true
+
+    - name: infisical | Read Doco-CD secrets
+      # Runs on the controller: the SDK isn't on TrueNAS.
+      delegate_to: localhost
+      become: false
+      tags:
+        - doco-cd
+      infisical.vault.read_secrets:
+        login_data: "{{ infisical_login.login_data }}"
+        project_id: "{{ infisical_project_id }}"
+        env_slug: prod
+        path: /doco-cd
+        as_dict: true
+      register: dococd_secrets
+      check_mode: false
+      no_log: true
+
+    - name: doco-cd
+      tags:
+        - doco-cd
+      vars:
+        dococd_config_dir: /home/truenas_admin/.config/doco-cd
+        dococd: "{{ dococd_secrets.secrets }}"
+      block:
+        - name: doco-cd | Create directory
+          ansible.builtin.file:
+            path: "{{ dococd_config_dir }}"
+            state: directory
+            owner: truenas_admin
+            group: truenas_admin
+            mode: "0700"
+
+        - name: doco-cd | Copy docker-compose app file
+          ansible.builtin.copy:
+            src: ../../docker/nereus/.doco-cd/docker-compose.app.yaml
+            dest: "{{ dococd_config_dir }}/docker-compose.yaml"
+            owner: truenas_admin
+            group: truenas_admin
+            mode: "0644"
+
+        - name: doco-cd | Write .env
+          ansible.builtin.copy:
+            dest: "{{ dococd_config_dir }}/.env"
+            content: |
+              INFISICAL_PROJECT_ID={{ infisical_project_id }}
+              DOCO_INFISICAL_CLIENT_ID={{ dococd.INFISICAL_CLIENT_ID }}
+            owner: truenas_admin
+            group: truenas_admin
+            mode: "0600"
+
+        - name: doco-cd | Create secrets
+          ansible.builtin.copy:
+            dest: "{{ dococd_config_dir }}/{{ item.name }}"
+            content: |
+              {{ item.content }}
+            owner: truenas_admin
+            group: truenas_admin
+            mode: "0600"
+          no_log: true
+          loop:
+            - name: inf_client_secret
+              content: "{{ dococd.INFISICAL_CLIENT_SECRET }}"
+            - name: api_keys
+              content: |
+                - key: {{ dococd.API_KEY }}
+                  role: full
+            - name: webhook_secret
+              content: "{{ dococd.WEBHOOK_SECRET }}"
+
+        - name: doco-cd | Run docker-compose
+          community.docker.docker_compose_v2:
+            project_src: "{{ dococd_config_dir }}"
+            files:
+              - docker-compose.yaml
+            pull: always
+            state: present
+          when: not ansible_check_mode
+
+        - name: doco-cd | Wait for healthy
+          community.docker.docker_container_info:
+            name: doco-cd
+          register: dococd_info
+          until: dococd_info.container.State.Health.Status == "healthy"
+          retries: 30
+          delay: 10
+          when: not ansible_check_mode

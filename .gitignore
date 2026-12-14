@@ -1,0 +1,17 @@
+# Trash
+.DS_Store
+Thumbs.db
+
+# Editors
+.idea/
+.vscode/
+
+# Secrets and local env
+.env
+*.env.toml
+.mise.local.toml
+mise.local.toml
+.claude/settings.local.json
+
+# Other files
+*.iso

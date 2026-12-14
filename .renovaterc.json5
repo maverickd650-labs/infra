@@ -1,0 +1,41 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  env: {
+    MISE_TRUSTED_CONFIG_PATHS: "./",
+  },
+  extends: [
+    "github>home-operations/renovate-presets#12.0.0",
+    "github>MaverickD650-labs/home-operations//.renovate/labels.json5",
+    "github>MaverickD650-labs/home-operations//.renovate/autoMerge.json5",
+    ":timezone(Europe/London)",
+  ],
+  ignorePaths: [".idea/**"],
+  packageRules: [
+    {
+      description: "Database and cache majors need a manual data migration",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["postgres", "redis"],
+      matchUpdateTypes: ["major"],
+      enabled: false,
+    },
+    {
+      description: "Doco-CD runs outside Doco-CD, so updates need `mise run bootstrap`",
+      matchPackageNames: ["ghcr.io/kimdre/doco-cd"],
+      automerge: false,
+      addLabels: ["area/bootstrap"],
+    },
+    {
+      description: "FRR and Traefik carry the network path, review before merging",
+      matchPackageNames: ["quay.io/frrouting/frr", "ghcr.io/traefik/traefik"],
+      matchUpdateTypes: ["minor"],
+      automerge: false,
+    },
+    {
+      matchManagers: ["ansible-galaxy"],
+      addLabels: ["renovate/ansible"],
+      semanticCommitType: "chore",
+      semanticCommitScope: "ansible",
+      commitMessageTopic: "collection {{depName}}",
+    },
+  ],
+}

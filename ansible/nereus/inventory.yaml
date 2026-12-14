@@ -1,0 +1,6 @@
+---
+all:
+  hosts:
+    nereus:
+      # Set to the TrueNAS management address if "nereus" doesn't resolve.
+      ansible_host: nereus
