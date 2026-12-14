@@ -32,7 +32,7 @@ exclude = [".mise/locks/**", ".mise/config.toml"]
 run = "oxfmt --no-error-on-unmatched-pattern {staged_files}"
 stage_fixed = true
 
-# Blocks plain text secrets, e.g. .env.sops.yaml saved without sops.
+# Blocks plain text secrets in any *.sops.* file saved without sops.
 [pre-commit.commands.check-sops]
 glob = ["*.sops.*"]
 exclude = [".sops.yaml"]
