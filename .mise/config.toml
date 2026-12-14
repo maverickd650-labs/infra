@@ -18,7 +18,7 @@ gum = "2.0.2"
 infisical = "0.45.21"
 jq = "1.8.2"
 lefthook = "2.3.3"
-"github:oxc-project/oxc" = { version = "0.82.0", version_prefix = "oxfmt_v", matching_regex = "^oxfmt-", rename_exe = "oxfmt" }
+"github:oxc-project/oxc" = { version = "0.83.0", version_prefix = "oxfmt_v", matching_regex = "^oxfmt-", rename_exe = "oxfmt" }
 # Python for the ansible tool's uv environment: ansible 15 needs >= 3.13, and
 # uv won't download one itself. Same version as cluster-docs.
 python = "3.15.3"
