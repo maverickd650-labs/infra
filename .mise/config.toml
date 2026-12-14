@@ -6,10 +6,6 @@ SOPS_CONFIG = "{{config_root}}/.sops.yaml"
 SOPS_AGE_KEY_FILE = "{{config_root}}/age.key"
 # Points the infisical CLI at the EU region.
 INFISICAL_DOMAIN = "https://eu.infisical.com"
-# Ansible's machine identity in Infisical Cloud (INFISICAL_CLIENT_ID,
-# INFISICAL_CLIENT_SECRET, INFISICAL_PROJECT_ID), sops-encrypted with age.
-# mise decrypts it on load; edit with `mise run secrets`.
-_.file = { path = "{{config_root}}/.env.sops.yaml", redact = true }
 
 [tools]
 # The ansible registry entry already exposes ansible-core, so it isn't listed
@@ -33,19 +29,10 @@ zizmor = "1.33.1"
 hide = true
 run = "gum log -t rfc3339 -s -l"
 
-[tasks.bootstrap]
-description = "Bootstrap Doco-CD on nereus (pass --check for a dry run)"
-dir = "{{config_root}}/ansible/nereus"
-run = "ansible-playbook -i inventory.yaml playbook.yaml"
-
 [tasks."ssh-check"]
 description = "Check nereus sshd prefers post-quantum key exchange"
 dir = "{{config_root}}/ansible/nereus"
 run = "ansible-playbook -i inventory.yaml playbook.yaml --tags ssh"
-
-[tasks.secrets]
-description = "Edit the sops-encrypted Infisical credentials"
-run = "sops edit {{config_root}}/.env.sops.yaml"
 
 [task_config]
 shell = "bash -euo pipefail -c"

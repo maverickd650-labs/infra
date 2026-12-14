@@ -6,8 +6,9 @@ slightly on other versions.
 
 ## 1. Infisical Cloud (eu.infisical.com)
 
-Create one project (its ID is `INFISICAL_PROJECT_ID`) with a `prod` environment
-and these folders and secrets:
+Create one project with a `prod` environment. Link this repo to it with
+`infisical init` (see the README), which commits its ID in `.infisical.yaml`. Add
+these folders and secrets:
 
 | Folder | Secret | Used by |
 |--------|--------|---------|
@@ -21,12 +22,14 @@ and these folders and secrets:
 | `/infisical` | `AUTH_SECRET` | `openssl rand -base64 32` |
 | `/infisical` | `POSTGRES_PASSWORD` | `openssl rand -hex 24` |
 
-Create two **machine identities** using Universal Auth:
+Create one **machine identity** using Universal Auth:
 
-- **ansible**: read access to `/doco-cd`. Its client ID and secret go in the
-  sops-encrypted `.env.sops.yaml` (`mise run secrets`), with the project ID.
 - **doco-cd**: read access to `/traefik`, `/dexd` and `/infisical`. Its client
   ID and secret go in the `/doco-cd` folder, as above.
+
+Ansible needs no identity of its own. `mise run bootstrap` uses your own
+`infisical login` session, so your user needs read access to `/doco-cd`.
+If you made an **ansible** machine identity earlier, delete it.
 
 > Keep a copy of `ENCRYPTION_KEY` and `AUTH_SECRET` somewhere safe outside
 > Infisical. Without them the self-hosted instance's data can't be decrypted.

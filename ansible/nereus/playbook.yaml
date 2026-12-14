@@ -7,9 +7,11 @@
     ansible_user: truenas_admin
     ansible_python_interpreter: auto_silent
     infisical_url: https://eu.infisical.com
-    infisical_client_id: "{{ lookup('ansible.builtin.env', 'INFISICAL_CLIENT_ID') }}"
-    infisical_client_secret: "{{ lookup('ansible.builtin.env', 'INFISICAL_CLIENT_SECRET') }}"
-    infisical_project_id: "{{ lookup('ansible.builtin.env', 'INFISICAL_PROJECT_ID') }}"
+    # Your own Infisical Cloud login token, set by `mise run bootstrap`.
+    infisical_token: "{{ lookup('ansible.builtin.env', 'INFISICAL_USER_TOKEN') }}"
+    # Written by `infisical init`; the project ID isn't a secret.
+    infisical_project_file: "{{ playbook_dir }}/../../.infisical.yaml"
+    infisical_project_id: "{{ (lookup('ansible.builtin.file', infisical_project_file) | from_yaml)['secrets-management']['project-id'] }}"
     # Hybrid post-quantum key exchange algorithms.
     ssh_pq_kex_algorithms:
       - mlkem768x25519-sha256
@@ -40,36 +42,20 @@
               - sshd_kex_algorithms | first in ssh_pq_kex_algorithms
             fail_msg: "sshd does not prefer post-quantum key exchange: {{ sshd_kex_algorithms | join(',') }}"
 
-    # Ansible's own machine identity. It reads the Doco-CD bootstrap secrets
-    # from the /doco-cd folder in Infisical Cloud. Credentials come from the
-    # environment, which mise fills from the sops-encrypted .env.sops.yaml.
-    - name: infisical | Check credentials are set
+    # Ansible reads the Doco-CD bootstrap secrets from the /doco-cd folder in
+    # Infisical Cloud as you, with the token from your `infisical login`
+    # session. No Ansible credential is stored anywhere.
+    - name: infisical | Check login token and project are set
       ansible.builtin.assert:
         that:
-          - infisical_client_id not in ['', 'replace-me']
-          - infisical_client_secret not in ['', 'replace-me']
-          - infisical_project_id not in ['', 'replace-me']
-        fail_msg: Set INFISICAL_CLIENT_ID, INFISICAL_CLIENT_SECRET and INFISICAL_PROJECT_ID with `mise run secrets` (see README)
+          - infisical_token | length > 0
+          - infisical_project_file is file
+        fail_msg: Run this through `mise run bootstrap`, after `infisical init` has created .infisical.yaml (see README)
         quiet: true
       no_log: true
       run_once: true
       tags:
         - doco-cd
-
-    - name: infisical | Login
-      # Runs on the controller: the SDK isn't on TrueNAS.
-      delegate_to: localhost
-      become: false
-      tags:
-        - doco-cd
-      infisical.vault.login:
-        url: "{{ infisical_url }}"
-        auth_method: universal_auth
-        universal_auth_client_id: "{{ infisical_client_id }}"
-        universal_auth_client_secret: "{{ infisical_client_secret }}"
-      register: infisical_login
-      check_mode: false
-      no_log: true
 
     - name: infisical | Read Doco-CD secrets
       # Runs on the controller: the SDK isn't on TrueNAS.
@@ -78,7 +64,11 @@
       tags:
         - doco-cd
       infisical.vault.read_secrets:
-        login_data: "{{ infisical_login.login_data }}"
+        # Passed straight to read_secrets: the login module turns no_log
+        # off for token_auth, which would print the token with -v.
+        url: "{{ infisical_url }}"
+        auth_method: token_auth
+        token: "{{ infisical_token }}"
         project_id: "{{ infisical_project_id }}"
         env_slug: prod
         path: /doco-cd
