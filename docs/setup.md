@@ -175,3 +175,32 @@ docker exec -i infisical-db pg_restore --clean --if-exists \
   -U infisical -d infisical < /mnt/Backups/Backups/infisical/infisical-YYYYMMDD-HHMMSS.dump
 docker start infisical-backend
 ```
+
+If `infisical-db` ever starts on an empty volume (a new host, a lost volume),
+it restores the newest dump in that folder by itself before the backend can
+connect, so the steps above are only needed to go back to an older dump.
+
+## Upgrading Postgres to a new major version
+
+A new major version can't read the old data directory, so the stack moves to a
+new volume per major (`pg_data_18`, then `pg_data_19`) and fills it from a
+dump. The old volume is left alone, so going back is a revert.
+
+1. Stop writes and take a final dump on the old version, then check it reads:
+
+    ```sh
+    docker stop infisical-backend
+    docker exec infisical-backup sh -c \
+      'f=/backups/infisical-$(date +%Y%m%d-%H%M%S).dump; pg_dump --format=custom --file="$f" && pg_restore --list "$f" >/dev/null && echo "$f"'
+    ```
+
+2. In `03-infisical/docker-compose.yaml`, change both `postgres:<old>-alpine`
+   images to the new major, rename the `db` volume to `pg_data_<new>` (keep the
+   old one under `volumes:`) and merge. Doco-CD recreates the stack. `db`
+   logs `stage:` and `restore: done`, and the backend starts once it is healthy.
+3. Check the UI, then remove the old volume after a week or so with
+   `docker volume ls | grep pg_data` and `docker volume rm <old>`, and drop it
+   from `volumes:`.
+
+To roll back before that, revert the merge. The old volume still holds
+everything up to step 1.
