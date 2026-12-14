@@ -23,8 +23,8 @@ and these folders and secrets:
 
 Create two **machine identities** using Universal Auth:
 
-- **ansible**: read access to `/doco-cd`. Its client ID and secret go in your
-  shell as `INFISICAL_CLIENT_ID` and `INFISICAL_CLIENT_SECRET`.
+- **ansible**: read access to `/doco-cd`. Its client ID and secret go in the
+  sops-encrypted `.env.sops.yaml` (`mise run secrets`), with the project ID.
 - **doco-cd**: read access to `/traefik`, `/dexd` and `/infisical`. Its client
   ID and secret go in the `/doco-cd` folder, as above.
 
@@ -39,8 +39,10 @@ reads `op://` references.
 - **Apps**: Apps → Configure → Choose Pool, so the Docker daemon runs.
 - **SSH**: System → Services → SSH on. Credentials → Users → `truenas_admin`:
   add your Mac's public key, and allow sudo without a password (Ansible uses
-  `become`). The playbook checks that sshd prefers post-quantum key exchange
-  (`mlkem768x25519-sha256` or `sntrup761x25519-sha512`).
+  `become`). The playbook writes Doco-CD's files to
+  `~truenas_admin/.config/doco-cd`, so the user needs a home directory. It also
+  checks that sshd prefers post-quantum key exchange (`mlkem768x25519-sha256`
+  or `sntrup761x25519-sha512`).
 - **Web UI ports**: Traefik needs 80 and 443. Either move the UI under
   System → General Settings → GUI (for example to 81 and 444), or bind the UI to
   the NAS's own address only, so 192.168.30.5 is free.
@@ -48,7 +50,16 @@ reads `op://` references.
   `192.168.30.5/32` as an alias on `br0` (Network → Interfaces → br0 → edit →
   Aliases), then Test and Save. Docker
   can't publish ports on an address the host doesn't have. FRR announces this
-  /32 to the gateway, so it can sit outside any VLAN's subnet.
+  /32 to the gateway.
+- **Infisical backups**: dumps go to `/mnt/Backups/Backups/infisical` (the
+  `Backups` dataset on the `Backups` pool). Create it first as a child dataset
+  (Generic preset) owned by `truenas_admin:truenas_admin` with mode `700`,
+  because the backup container won't start without it. The container runs as
+  root, so it can always write there; `truenas_admin` can read the dumps.
+  It writes a `pg_dump` there on start and every 24 hours, keeping
+  14 days. Make sure Data Protection → Periodic Snapshot Tasks covers the
+  `Backups` dataset, and add a Cloud Sync or Replication task if you want a copy
+  off the NAS.
 - **Doco-CD port**: 8880/tcp must be reachable from GitHub if you use the
   webhook. Otherwise polling every hour is enough.
 
@@ -57,29 +68,51 @@ reads `op://` references.
 ### BGP peer for FRR
 
 `00-frr` peers from nereus (AS 64515, router ID 192.168.50.118) to the gateway
-at 192.168.1.1 (AS 64513). It announces `192.168.30.5/32`.
+at 192.168.1.1 (AS 64513). It announces only `192.168.30.5/32` and accepts
+nothing back, so routes from the gateway never reach TrueNAS's routing table.
 
-On the gateway: Settings → Routing → BGP → Create, select the gateway, and
-upload an FRR config like this:
+The gateway already runs `router bgp 64513` for the Kubernetes cluster, and
+UniFi takes one BGP config per gateway. So **edit the existing config**
+(Settings → Routing → BGP → your gateway's config) rather than creating a new
+one. Add the `nereus` peer-group next to `k8s`, and the prefix-list after the
+`router bgp` block:
 
 ```
 router bgp 64513
- bgp router-id 192.168.1.1
- no bgp ebgp-requires-policy
- neighbor 192.168.50.118 remote-as 64515
- neighbor 192.168.50.118 ebgp-multihop 2
- !
- address-family ipv4 unicast
-  neighbor 192.168.50.118 activate
- exit-address-family
+  bgp router-id 192.168.1.1
+  no bgp ebgp-requires-policy
+
+  neighbor k8s peer-group
+  neighbor k8s remote-as 64514
+  neighbor 192.168.50.51 peer-group k8s
+
+  neighbor nereus peer-group
+  neighbor nereus remote-as 64515
+  neighbor 192.168.50.118 peer-group nereus
+
+  address-family ipv4 unicast
+    neighbor k8s next-hop-self
+    neighbor k8s soft-reconfiguration inbound
+    neighbor nereus soft-reconfiguration inbound
+    neighbor nereus prefix-list NEREUS-IN in
+  exit-address-family
+exit
+!
+ip prefix-list NEREUS-IN seq 10 permit 192.168.30.5/32
 ```
 
-> 192.168.1.1 and 192.168.50.118 are in different subnets, so both sides set
-> `ebgp-multihop 2` (nereus already does in `00-frr/config/frr.conf`). Without
-> it on the gateway the session stays in Active/Connect.
+> nereus peers with 192.168.1.1 from 192.168.50.118, the same way Cilium does
+> from 192.168.50.51. nereus opens the session, and FRR needs
+> `ebgp-multihop 2` because 192.168.1.1 isn't on its subnet. The gateway side
+> needs no multihop, because 192.168.50.118 is directly connected to it.
 
-If you use zone-based firewall rules, allow TCP 179 between the gateway and
-nereus.
+`192.168.30.0/24` is its own UniFi network, like the cluster's
+`192.168.20.0/24` pool. Keep devices off it: anything on that network would
+look for 192.168.30.5 on its own segment instead of following the BGP route.
+
+If you use zone-based firewall rules, allow TCP 179 from nereus to the gateway
+(a policy into the Gateway zone). BGP needs a gateway and firmware that support
+it; your cluster already peers, so this one does.
 
 Check it: `docker exec frr vtysh -c 'show bgp summary'` on nereus should show
 the session as Established, and the gateway's routing table should list
@@ -94,9 +127,10 @@ create.
 
 ## 4. Cloudflare
 
-Create an API token with **Zone → DNS → Edit** on `maverickd650.dev`. Store it
-in Infisical as `/traefik/CF_DNS_API_TOKEN`. Traefik uses it for the DNS-01
-challenge to get the `*.maverickd650.dev` wildcard certificate. No public DNS
+Create an API token with **Zone → Zone → Read** and **Zone → DNS → Edit** on
+`maverickd650.dev`. Traefik needs both: it reads the zone to find its ID, then
+edits the DNS records. Store it in Infisical as `/traefik/CF_DNS_API_TOKEN`.
+Traefik uses it for the DNS-01 challenge to get the `*.maverickd650.dev` wildcard certificate. No public DNS
 records are needed for internal services.
 
 ## 5. GitHub (optional webhook)
@@ -114,6 +148,18 @@ If you don't want to expose it, stick with polling.
 
 ## First deploy order
 
-`03-infisical` joins the `apps` network that `02-traefik` creates. If Doco-CD
-tries Infisical first on a fresh host, it fails once and then succeeds on the
-next run.
+`03-infisical` joins the `apps` network that `02-traefik` creates.
+`03-infisical/.doco-cd.yaml` sets `depends_on: [02-traefik]`, so Doco-CD
+deploys Traefik first.
+
+## Restoring Infisical
+
+Dumps are in `/mnt/Backups/Backups/infisical` on nereus, one per day. A restore
+also needs the same `ENCRYPTION_KEY` and `AUTH_SECRET` from Infisical Cloud.
+
+```sh
+docker stop infisical-backend
+docker exec -i infisical-db pg_restore --clean --if-exists \
+  -U infisical -d infisical < /mnt/Backups/Backups/infisical/infisical-YYYYMMDD-HHMMSS.dump
+docker start infisical-backend
+```

@@ -1,0 +1,10 @@
+---
+# yaml-language-server: $schema=https://doco.cd/latest/schemas/deploy.schema.json
+# Merged on top of docker/nereus/.doco-cd.yaml for this stack only.
+# Traefik creates the `apps` network this stack joins, so deploy it first.
+depends_on:
+  - 02-traefik
+environment:
+  # Dataset for the nightly pg_dump files. Create it before deploying
+  # (docs/setup.md, TrueNAS section).
+  INFISICAL_BACKUP_DIR: /mnt/Backups/Backups/infisical

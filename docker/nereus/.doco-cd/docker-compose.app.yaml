@@ -1,7 +1,7 @@
 ---
 # Doco-CD itself. This file is not managed by doco-cd because it can't manage
 # itself: ansible/nereus/playbook.yaml copies it to
-# /home/truenas_admin/.config/doco-cd/docker-compose.yaml along with the secret
+# ~truenas_admin/.config/doco-cd/docker-compose.yaml along with the secret
 # files and a .env holding INFISICAL_PROJECT_ID and DOCO_INFISICAL_CLIENT_ID.
 name: doco-cd
 secrets:

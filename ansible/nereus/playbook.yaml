@@ -42,14 +42,14 @@
 
     # Ansible's own machine identity. It reads the Doco-CD bootstrap secrets
     # from the /doco-cd folder in Infisical Cloud. Credentials come from the
-    # environment so they never land in the repo (see README).
+    # environment, which mise fills from the sops-encrypted .env.sops.yaml.
     - name: infisical | Check credentials are set
       ansible.builtin.assert:
         that:
-          - infisical_client_id | length > 0
-          - infisical_client_secret | length > 0
-          - infisical_project_id | length > 0
-        fail_msg: Set INFISICAL_CLIENT_ID, INFISICAL_CLIENT_SECRET and INFISICAL_PROJECT_ID (see .mise.local.toml.example)
+          - infisical_client_id not in ['', 'replace-me']
+          - infisical_client_secret not in ['', 'replace-me']
+          - infisical_project_id not in ['', 'replace-me']
+        fail_msg: Set INFISICAL_CLIENT_ID, INFISICAL_CLIENT_SECRET and INFISICAL_PROJECT_ID with `mise run secrets` (see README)
         quiet: true
       no_log: true
       run_once: true
@@ -91,23 +91,24 @@
       tags:
         - doco-cd
       vars:
-        dococd_config_dir: /home/truenas_admin/.config/doco-cd
+        # ~user, so it follows the user's home directory wherever it lives.
+        dococd_config_dir: "~{{ ansible_user }}/.config/doco-cd"
         dococd: "{{ dococd_secrets.secrets }}"
       block:
         - name: doco-cd | Create directory
           ansible.builtin.file:
             path: "{{ dococd_config_dir }}"
             state: directory
-            owner: truenas_admin
-            group: truenas_admin
+            owner: "{{ ansible_user }}"
+            group: "{{ ansible_user }}"
             mode: "0700"
 
         - name: doco-cd | Copy docker-compose app file
           ansible.builtin.copy:
             src: ../../docker/nereus/.doco-cd/docker-compose.app.yaml
             dest: "{{ dococd_config_dir }}/docker-compose.yaml"
-            owner: truenas_admin
-            group: truenas_admin
+            owner: "{{ ansible_user }}"
+            group: "{{ ansible_user }}"
             mode: "0644"
 
         - name: doco-cd | Write .env
@@ -116,8 +117,8 @@
             content: |
               INFISICAL_PROJECT_ID={{ infisical_project_id }}
               DOCO_INFISICAL_CLIENT_ID={{ dococd.INFISICAL_CLIENT_ID }}
-            owner: truenas_admin
-            group: truenas_admin
+            owner: "{{ ansible_user }}"
+            group: "{{ ansible_user }}"
             mode: "0600"
 
         - name: doco-cd | Create secrets
@@ -125,8 +126,8 @@
             dest: "{{ dococd_config_dir }}/{{ item.name }}"
             content: |
               {{ item.content }}
-            owner: truenas_admin
-            group: truenas_admin
+            owner: "{{ ansible_user }}"
+            group: "{{ ansible_user }}"
             mode: "0600"
           no_log: true
           loop:

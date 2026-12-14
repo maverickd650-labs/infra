@@ -60,6 +60,60 @@ services:
     volumes:
       - pg_data:/var/lib/postgresql/data
 
+  # Nightly pg_dump to a pool dataset, so the database can be restored or moved
+  # without the Docker volume. Uses the same postgres image as db, so pg_dump
+  # always matches the server version. Dumps once on start, then every 24h,
+  # keeping 14 days. Unhealthy if no dump in 26h, which Doco-CD's
+  # reconciliation turns into a restart (and so a fresh dump).
+  backup:
+    container_name: infisical-backup
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -u
+        while true; do
+          file="/backups/infisical-$$(date +%Y%m%d-%H%M%S).dump"
+          if pg_dump --format=custom --file=/backups/.in-progress.tmp; then
+            mv /backups/.in-progress.tmp "$$file"
+            echo "backup: wrote $$file"
+          else
+            echo "backup: pg_dump failed" >&2
+          fi
+          find /backups -name 'infisical-*.dump' -mtime +14 -delete
+          sleep 86400
+        done
+    environment:
+      PGDATABASE: infisical
+      PGHOST: db
+      PGPASSWORD: ${INFISICAL_POSTGRES_PASSWORD:?from Infisical /infisical/POSTGRES_PASSWORD}
+      PGUSER: infisical
+      TZ: Europe/London
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - find /backups -name 'infisical-*.dump' -mmin -1560 | grep -q .
+      interval: 15m
+      timeout: 10s
+      start_period: 5m
+      retries: 1
+    image: postgres:14-alpine
+    networks:
+      - infisical
+    restart: unless-stopped
+    volumes:
+      # A dataset on a pool, not the ix-apps dataset, so TrueNAS snapshots and
+      # replication cover it. create_host_path is off so a wrong path fails
+      # instead of quietly creating folders on the boot pool.
+      - type: bind
+        source: ${INFISICAL_BACKUP_DIR:?set in 03-infisical/.doco-cd.yaml}
+        target: /backups
+        bind:
+          create_host_path: false
+
 volumes:
   pg_data: {}
   redis_data: {}
