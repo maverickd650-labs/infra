@@ -28,9 +28,6 @@ Create two **machine identities** using Universal Auth:
 - **doco-cd**: read access to `/traefik`, `/dexd` and `/infisical`. Its client
   ID and secret go in the `/doco-cd` folder, as above.
 
-If these values still live in 1Password, copy them across. The repo no longer
-reads `op://` references.
-
 > Keep a copy of `ENCRYPTION_KEY` and `AUTH_SECRET` somewhere safe outside
 > Infisical. Without them the self-hosted instance's data can't be decrypted.
 
