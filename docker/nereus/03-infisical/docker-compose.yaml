@@ -48,6 +48,10 @@ services:
     volumes:
       - redis_data:/data
 
+  # Postgres 18. A major version can't read an older data directory, so each
+  # major gets its own volume (pg_data_<major>), filled by hand from a dump
+  # before the image bump is merged (docs/setup.md). The old volume is left
+  # untouched for rollback.
   db:
     container_name: infisical-db
     environment:
@@ -59,12 +63,14 @@ services:
       interval: 5s
       timeout: 10s
       retries: 10
-    image: postgres:14-alpine
+    image: postgres:18-alpine
     networks:
       - infisical
     restart: unless-stopped
     volumes:
-      - pg_data:/var/lib/postgresql/data
+      # From 18 the image keeps data in /var/lib/postgresql/18/docker and
+      # expects the volume at /var/lib/postgresql.
+      - pg_data_18:/var/lib/postgresql
 
   # Nightly pg_dump to a pool dataset, so the database can be restored or moved
   # without the Docker volume. Uses the same postgres image as db, so pg_dump
@@ -106,7 +112,7 @@ services:
       timeout: 10s
       start_period: 5m
       retries: 1
-    image: postgres:14-alpine
+    image: postgres:18-alpine
     networks:
       - infisical
     restart: unless-stopped
@@ -121,5 +127,8 @@ services:
           create_host_path: false
 
 volumes:
+  # Postgres 14 data, no longer mounted. Kept for rollback after the move to
+  # 18; remove once 18 has run cleanly for a while (docs/setup.md).
   pg_data: {}
+  pg_data_18: {}
   redis_data: {}

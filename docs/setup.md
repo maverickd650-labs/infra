@@ -175,3 +175,50 @@ docker exec -i infisical-db pg_restore --clean --if-exists \
   -U infisical -d infisical < /mnt/Backups/Backups/infisical/infisical-YYYYMMDD-HHMMSS.dump
 docker start infisical-backend
 ```
+
+## Upgrading Postgres to a new major version
+
+A new major version can't read the old data directory, so each major gets its
+own volume (`pg_data_18`, then `pg_data_19`), filled from a dump before the
+image bump is merged. The old volume is left alone, so going back is a revert.
+These steps run on nereus as `truenas_admin`; replace `18` for later majors.
+
+1. Stop writes and take a final dump on the old version. The name doesn't
+   match the nightly pattern, so the 14-day cleanup leaves it alone.
+
+   ```sh
+   docker stop infisical-backend
+   docker exec infisical-backup sh -c \
+     'pg_dump --format=custom --file=/backups/pre-pg18-upgrade.dump && pg_restore --list /backups/pre-pg18-upgrade.dump >/dev/null && echo ok'
+   ```
+
+2. Create the new volume under the stack's Compose project and restore into it
+   with a throwaway container on the new version:
+
+   ```sh
+   project=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' infisical-db)
+   docker volume create --label com.docker.compose.project="$project" \
+     --label com.docker.compose.volume=pg_data_18 "${project}_pg_data_18"
+   docker run -d --name pg-upgrade -e POSTGRES_USER=infisical -e POSTGRES_DB=infisical \
+     -e POSTGRES_PASSWORD="$(docker exec infisical-db printenv POSTGRES_PASSWORD)" \
+     -v "${project}_pg_data_18:/var/lib/postgresql" postgres:18-alpine
+   until docker exec pg-upgrade pg_isready -q -h 127.0.0.1 -U infisical; do sleep 2; done
+   docker exec -i pg-upgrade pg_restore --exit-on-error --no-owner -U infisical -d infisical \
+     < /mnt/Backups/Backups/infisical/pre-pg18-upgrade.dump
+   docker exec pg-upgrade psql -U infisical -d infisical -c 'ANALYZE'
+   docker stop pg-upgrade && docker rm pg-upgrade
+   ```
+
+   `pg_isready` checks TCP on purpose: during first-time init the image runs a
+   socket-only server, so a socket check can pass before init has finished.
+
+3. Merge the change that bumps both `postgres` images and mounts
+   `pg_data_18:/var/lib/postgresql` (from 18 the image expects the volume
+   there, not at `/var/lib/postgresql/data`). Doco-CD recreates the stack on
+   the filled volume and starts the backend again.
+4. Log in to the UI, and check the backend logs. Remove the old volume after a
+   week or so (`docker volume ls | grep pg_data`, then `docker volume rm`),
+   drop it from `volumes:`, and delete `pre-pg18-upgrade.dump`.
+
+To roll back before step 4, revert the merge. The old volume still holds
+everything up to step 1.
