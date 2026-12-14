@@ -23,8 +23,8 @@ and these folders and secrets:
 
 Create two **machine identities** using Universal Auth:
 
-- **ansible**: read access to `/doco-cd`. Its client ID and secret go in your
-  shell as `INFISICAL_CLIENT_ID` and `INFISICAL_CLIENT_SECRET`.
+- **ansible**: read access to `/doco-cd`. Its client ID and secret go in the
+  sops-encrypted `.env.sops.yaml` (`mise run secrets`), with the project ID.
 - **doco-cd**: read access to `/traefik`, `/dexd` and `/infisical`. Its client
   ID and secret go in the `/doco-cd` folder, as above.
 

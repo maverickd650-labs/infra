@@ -1,0 +1,8 @@
+---
+creation_rules:
+  - path_regex: .*\.sops\.ya?ml
+    mac_only_encrypted: true
+    age: "age17m9m7pxlc2mps7vc3t4j78sanhs0yjhl7jt340sffwtf264u6c2q7dsw4z"
+stores:
+  yaml:
+    indent: 2

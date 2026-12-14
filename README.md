@@ -44,17 +44,23 @@ Do the one-off setup in [docs/setup.md](docs/setup.md) first.
 
 [mise](https://mise.jdx.dev) installs everything the Mac needs. That's
 Ansible (with `ansible-core` and the `infisicalsdk` package the Infisical
-collection imports), the Infisical CLI, uv, and the collections in
+collection imports), the Infisical CLI, sops, age, uv, and the collections in
 `ansible/requirements.yaml`.
 
+Ansible's Infisical machine identity lives in `.env.sops.yaml`, encrypted with
+sops and the same age key as `home-operations`. mise decrypts it whenever it
+loads this directory, so the credentials are never stored in plain text.
+
 ```sh
-cp .mise.local.toml.example .mise.local.toml   # fill in Ansible's Infisical machine identity
-mise install                                    # tools + collections
-mise run bootstrap -- --check                   # dry run
-mise run bootstrap                              # deploy Doco-CD to nereus
+cp ~/GitHub/home-operations/age.key .     # git-ignored; mise needs it to load
+mise install                              # tools + collections
+mise run secrets                          # replace the three replace-me values
+mise run bootstrap -- --check             # dry run
+mise run bootstrap                        # deploy Doco-CD to nereus
 ```
 
-`.mise.local.toml` is git-ignored. mise also points the Infisical CLI at
+Without `age.key`, every mise command in this repo fails, because the
+encrypted file can't be decrypted. mise also points the Infisical CLI at
 `eu.infisical.com`, so `infisical login` and `infisical secrets` work straight
 away. Nothing else needs installing on TrueNAS.
 
