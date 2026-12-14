@@ -61,6 +61,10 @@
       # Runs on the controller: the SDK isn't on TrueNAS.
       delegate_to: localhost
       become: false
+      vars:
+        # The play's auto_silent would pick the Mac's system python3, which
+        # lacks infisicalsdk. Use the mise ansible venv running this playbook.
+        ansible_python_interpreter: "{{ ansible_playbook_python }}"
       tags:
         - doco-cd
       infisical.vault.read_secrets:
