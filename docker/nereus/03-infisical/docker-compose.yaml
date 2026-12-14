@@ -49,40 +49,20 @@ services:
       - redis_data:/data
 
   # Postgres 18. A major version can't read an older data directory, so each
-  # major gets a new volume (pg_data_<major>). When init finds the volume
-  # empty, initdb/10-restore-from-dump.sh restores the newest dump from the
-  # backup dataset into it. The old volume is left untouched for rollback.
+  # major gets its own volume (pg_data_<major>), filled by hand from a dump
+  # before the image bump is merged (docs/setup.md). The old volume is left
+  # untouched for rollback.
   db:
     container_name: infisical-db
-    # As root, before the image drops to the postgres user: on an empty volume,
-    # copy the newest dump to where the restore script can read it.
-    entrypoint:
-      - /bin/sh
-      - -c
-      - |
-        set -eu
-        if [ ! -s "$$PGDATA/PG_VERSION" ]; then
-          dump="$$(find /backups -maxdepth 1 -name 'infisical-*.dump' | sort | tail -n 1)"
-          if [ -n "$$dump" ]; then
-            install -o postgres -g postgres -m 600 "$$dump" /tmp/restore.dump
-            echo "$$dump" > /tmp/restore.dump.source
-            echo "stage: empty volume, will restore $$dump"
-          fi
-        fi
-        exec docker-entrypoint.sh postgres
     environment:
       POSTGRES_DB: infisical
       POSTGRES_PASSWORD: ${INFISICAL_POSTGRES_PASSWORD:?from Infisical /infisical/POSTGRES_PASSWORD}
       POSTGRES_USER: infisical
-    # Over TCP, so it stays unhealthy while init's socket-only server restores
-    # the dump, and the backend waits. start_period covers a long restore.
     healthcheck:
-      test: pg_isready --host=127.0.0.1 --username=infisical --dbname=infisical
+      test: pg_isready --username=infisical --dbname=infisical
       interval: 5s
       timeout: 10s
       retries: 10
-      start_period: 15m
-      start_interval: 5s
     image: postgres:18-alpine
     networks:
       - infisical
@@ -91,13 +71,6 @@ services:
       # From 18 the image keeps data in /var/lib/postgresql/18/docker and
       # expects the volume at /var/lib/postgresql.
       - pg_data_18:/var/lib/postgresql
-      - ./initdb:/docker-entrypoint-initdb.d:ro
-      - type: bind
-        source: ${INFISICAL_BACKUP_DIR:?set in 03-infisical/.doco-cd.yaml}
-        target: /backups
-        read_only: true
-        bind:
-          create_host_path: false
 
   # Nightly pg_dump to a pool dataset, so the database can be restored or moved
   # without the Docker volume. Uses the same postgres image as db, so pg_dump
