@@ -1,18 +1,22 @@
-# Trash
-.DS_Store
-Thumbs.db
-
-# Editors
-.idea/
-.vscode/
-
-# Secrets and local env
-.env
+# Secrets
+*.pub
+*.key
+*.decrypted~*.yaml
 /age.key
+.env
 *.env.toml
 .mise.local.toml
 mise.local.toml
+.mise/config.local.toml
+# Editors
+*.idea
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
 .claude/settings.local.json
-
-# Other files
+# Misc.
+.private/
+.venv/
+.DS_Store
+Thumbs.db
 *.iso

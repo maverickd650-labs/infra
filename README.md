@@ -47,22 +47,27 @@ Ansible (with `ansible-core` and the `infisicalsdk` package the Infisical
 collection imports), the Infisical CLI, sops, age, uv, and the collections in
 `ansible/requirements.yaml`.
 
-Ansible's Infisical machine identity lives in `.env.sops.yaml`, encrypted with
-sops and the same age key as `home-operations`. mise decrypts it whenever it
-loads this directory, so the credentials are never stored in plain text.
+Ansible reads the Doco-CD secrets from Infisical Cloud as you, using your
+`infisical login` session, so no Ansible credential is stored anywhere.
+`mise run bootstrap` opens the browser to log in when you have no valid
+session. The project ID isn't secret: `infisical init` writes it to
+`.infisical.yaml`, which is committed.
 
 ```sh
-cp ~/GitHub/home-operations/age.key .     # git-ignored; mise needs it to load
-mise install                              # tools + collections
-mise run secrets                          # replace the three replace-me values
-mise run bootstrap -- --check             # dry run
+mise install                              # tools, collections and git hooks
+infisical init                            # once: pick the project, commit .infisical.yaml
+mise run bootstrap -- --check             # dry run (logs in to Infisical if needed)
 mise run bootstrap                        # deploy Doco-CD to nereus
 ```
 
-Without `age.key`, every mise command in this repo fails, because the
-encrypted file can't be decrypted. mise also points the Infisical CLI at
-`eu.infisical.com`, so `infisical login` and `infisical secrets` work straight
-away. Nothing else needs installing on TrueNAS.
+mise also points the Infisical CLI at `eu.infisical.com`, so `infisical login`
+and `infisical secrets` work straight away. Nothing else needs installing on
+TrueNAS.
+
+`mise install` also sets up the same lefthook pre-commit hooks as
+`home-operations`: oxfmt formatting, shellcheck, zizmor on workflows, a check
+that every `*.sops.*` file is really encrypted, and `mise lock` whenever
+`.mise/config.toml` changes.
 
 ## Adding a stack
 
