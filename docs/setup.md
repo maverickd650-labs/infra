@@ -147,7 +147,7 @@ the `MaverickD650-labs` organisation with access to this repo.
 Doco-CD polls `main` hourly. For instant deploys, go to repo Settings → Webhooks
 → Add webhook:
 
-- Payload URL: `http://<nereus>:8880/v1/webhook`
+- Payload URL: `http://<public address>/v1/webhook`, forwarded to `192.168.50.118:8880`
 - Content type: `application/json`
 - Secret: the `/doco-cd/WEBHOOK_SECRET` value
 - Events: just the push event
