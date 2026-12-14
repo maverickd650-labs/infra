@@ -18,6 +18,12 @@ services:
       AUTH_SECRET: ${INFISICAL_AUTH_SECRET:?from Infisical /infisical/AUTH_SECRET}
       DB_CONNECTION_URI: postgres://infisical:${INFISICAL_POSTGRES_PASSWORD}@db:5432/infisical
       ENCRYPTION_KEY: ${INFISICAL_ENCRYPTION_KEY:?from Infisical /infisical/ENCRYPTION_KEY}
+      SMTP_FROM_ADDRESS: ${INFISICAL_SMTP_FROM_ADDRESS:?from Infisical /infisical/SMTP_FROM_ADDRESS}
+      SMTP_FROM_NAME: ${INFISICAL_SMTP_FROM_NAME:?from Infisical /infisical/SMTP_FROM_NAME}
+      SMTP_HELO_HOST: ${INFISICAL_SMTP_HELO_HOST:?from Infisical /infisical/SMTP_HELO_HOST}
+      SMTP_HOST: ${INFISICAL_SMTP_HOST:?from Infisical /infisical/SMTP_HOST}
+      SMTP_PASSWORD: ${INFISICAL_SMTP_PASSWORD:?from Infisical /infisical/SMTP_PASSWORD}
+      SMTP_USERNAME: ${INFISICAL_SMTP_USERNAME:?from Infisical /infisical/SMTP_USERNAME}
       NODE_ENV: production
       REDIS_URL: redis://redis:6379
       SITE_URL: https://infisical.maverickd650.dev
