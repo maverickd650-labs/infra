@@ -133,7 +133,19 @@ edits the DNS records. Store it in Infisical as `/traefik/CF_DNS_API_TOKEN`.
 Traefik uses it for the DNS-01 challenge to get the `*.maverickd650.dev` wildcard certificate. No public DNS
 records are needed for internal services.
 
-## 5. GitHub (optional webhook)
+## 5. GitHub
+
+The repo lives at
+[`MaverickD650-labs/infra`](https://github.com/MaverickD650-labs/infra) and is
+public, so Doco-CD clones it without a token. If you ever make it private,
+create a fine-grained token (resource owner `MaverickD650-labs`, this repo
+only, Contents: Read), store it in Infisical as `/doco-cd/GIT_ACCESS_TOKEN`,
+and pass it to Doco-CD as `GIT_ACCESS_TOKEN`.
+
+Renovate runs from the Mend Renovate GitHub App, which must be installed on
+the `MaverickD650-labs` organisation with access to this repo.
+
+### Optional webhook
 
 Doco-CD polls `main` hourly. For instant deploys, go to repo Settings → Webhooks
 → Add webhook:

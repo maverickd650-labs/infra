@@ -22,7 +22,7 @@ services:
       INTERPOLATE_EXTERNAL_SECRETS: "true"
       LOG_LEVEL: info
       POLL_CONFIG: |-
-        - url: https://github.com/maverickd650/infra.git
+        - url: https://github.com/MaverickD650-labs/infra.git
           reference: refs/heads/main
           interval: 3600
       SECRET_PROVIDER: infisical
