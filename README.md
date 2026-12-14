@@ -59,6 +59,11 @@ mise run bootstrap -- --check             # dry run
 mise run bootstrap                        # deploy Doco-CD to nereus
 ```
 
+`mise install` also sets up the same lefthook pre-commit hooks as
+`home-operations`: oxfmt formatting, shellcheck, zizmor on workflows, a check
+that every `*.sops.*` file is really encrypted, and `mise lock` whenever
+`.mise/config.toml` changes.
+
 Without `age.key`, every mise command in this repo fails, because the
 encrypted file can't be decrypted. mise also points the Infisical CLI at
 `eu.infisical.com`, so `infisical login` and `infisical secrets` work straight

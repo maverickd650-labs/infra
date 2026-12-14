@@ -9,7 +9,6 @@
     "github>MaverickD650-labs/home-operations//.renovate/autoMerge.json5",
     ":timezone(Europe/London)",
   ],
-  ignorePaths: [".idea/**"],
   packageRules: [
     {
       description: "Database and cache majors need a manual data migration",
