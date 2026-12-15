@@ -15,6 +15,7 @@ services:
       redis:
         condition: service_started
     environment:
+      ALLOW_INTERNAL_IP_CONNECTIONS: true
       AUTH_SECRET: ${INFISICAL_AUTH_SECRET:?from Infisical /infisical/AUTH_SECRET}
       DB_CONNECTION_URI: postgres://infisical:${INFISICAL_POSTGRES_PASSWORD}@db:5432/infisical
       ENCRYPTION_KEY: ${INFISICAL_ENCRYPTION_KEY:?from Infisical /infisical/ENCRYPTION_KEY}
