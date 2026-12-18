@@ -15,7 +15,7 @@ age = "1.4.0"
 ansible = { version = "15.1.0", with = ["infisicalsdk"] }
 gum = "2.0.2"
 # infisical: CLI for managing secrets in Infisical Cloud.
-infisical = "v0.46.1"
+infisical = "v0.46.2"
 jq = "1.8.2"
 lefthook = "2.3.3"
 "github:oxc-project/oxc" = { version = "0.83.0", version_prefix = "oxfmt_v", matching_regex = "^oxfmt-", rename_exe = "oxfmt" }
