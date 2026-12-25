@@ -41,6 +41,14 @@ services:
       timeout: 5s
       retries: 3
     image: ghcr.io/kimdre/doco-cd:0.145.0@sha256:a39a6cfd7fdb2b534c9a2e4d5602897fd9a1833213d3c133d3ce7bf146a8a5c6
+    labels:
+      dexd.enabled: "true"
+      traefik.enable: "true"
+      traefik.http.routers.doco-cd.rule: Host(`doco-cd.maverickd650.dev`)
+      traefik.http.routers.doco-cd.entrypoints: websecure
+      traefik.http.services.doco-cd.loadbalancer.server.port: "8880"
+    networks:
+      - apps
     ports:
       - 8880:8880
     restart: unless-stopped
@@ -51,5 +59,8 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - data:/data
+networks:
+  apps:
+    external: true
 volumes:
   data: {}
