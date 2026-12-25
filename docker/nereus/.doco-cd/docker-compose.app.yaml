@@ -44,8 +44,8 @@ services:
     labels:
       dexd.enabled: "true"
       traefik.enable: "true"
+      traefik.docker.network: apps
       traefik.http.routers.doco-cd.rule: Host(`doco-cd.maverickd650.dev`)
-      traefik.http.routers.doco-cd.entrypoints: websecure
       traefik.http.services.doco-cd.loadbalancer.server.port: "8880"
     networks:
       - apps
