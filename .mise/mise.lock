@@ -104,36 +104,36 @@ url_api = "https://api.github.com/repos/charmbracelet/gum/releases/assets/585508
 provenance = "cosign"
 
 [[tools.infisical]]
-version = "0.46.4"
+version = "0.46.5"
 backend = "github:Infisical/cli"
-specifiers = ["v0.46.4"]
+specifiers = ["v0.46.5"]
 
 [tools.infisical.options]
 asset_pattern = "cli_{{ version }}_{{ os(macos='darwin') }}_{{ arch(x64='amd64') }}.tar.gz"
 
 [tools.infisical."platforms.linux-arm64"]
-checksum = "sha256:f3462b46d1d3025bbdcdf55a25a7f00b6b3b06962d08c456739919d490b9514a"
+checksum = "sha256:6324eb32cc83a4a6fc9055f781ea6db5fd57ccb092773804b864b67059d62d60"
 checksum_source = "mise-versions"
-url = "https://github.com/Infisical/cli/releases/download/v0.46.4/cli_0.46.4_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/Infisical/cli/releases/assets/916992048"
+url = "https://github.com/Infisical/cli/releases/download/v0.46.5/cli_0.46.5_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/Infisical/cli/releases/assets/976616276"
 
 [tools.infisical."platforms.linux-x64"]
-checksum = "sha256:552379d791af8b1ee1857caeaaddca2ec562ca0b1e20590608b7fdbbf9cca269"
+checksum = "sha256:b54f77aa4dd9eff3e411e9aa65d7bc058bf1d93baa438c999ded4057e7583b19"
 checksum_source = "mise-versions"
-url = "https://github.com/Infisical/cli/releases/download/v0.46.4/cli_0.46.4_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/Infisical/cli/releases/assets/916992039"
+url = "https://github.com/Infisical/cli/releases/download/v0.46.5/cli_0.46.5_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/Infisical/cli/releases/assets/976616403"
 
 [tools.infisical."platforms.macos-arm64"]
-checksum = "sha256:49e1eb29b957d2a5763cf6d18981d7a80ef9deea5609e7b436663c28dc80a925"
+checksum = "sha256:35390580c9e86ee8d93a99f29753c8f726c2888760132739737b8b65ccc163ec"
 checksum_source = "mise-versions"
-url = "https://github.com/Infisical/cli/releases/download/v0.46.4/cli_0.46.4_darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/Infisical/cli/releases/assets/916970578"
+url = "https://github.com/Infisical/cli/releases/download/v0.46.5/cli_0.46.5_darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/Infisical/cli/releases/assets/976575030"
 
 [tools.infisical."platforms.macos-x64"]
-checksum = "sha256:564160ffb574b11f2c47a00eaeb7594354cd3ea674ab17086ac5f5eaedc1439f"
+checksum = "sha256:f9944cc4fc34cf36baaf189e5b6b26e3c34414336dc9ca9776c021d953aa4a51"
 checksum_source = "mise-versions"
-url = "https://github.com/Infisical/cli/releases/download/v0.46.4/cli_0.46.4_darwin_amd64.tar.gz"
-url_api = "https://api.github.com/repos/Infisical/cli/releases/assets/916970580"
+url = "https://github.com/Infisical/cli/releases/download/v0.46.5/cli_0.46.5_darwin_amd64.tar.gz"
+url_api = "https://api.github.com/repos/Infisical/cli/releases/assets/976575055"
 
 [[tools.jq]]
 version = "1.8.2"
